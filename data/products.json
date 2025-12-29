@@ -1,0 +1,84 @@
+[
+  {
+    "id": "p1",
+    "title": "管院定制笔记本",
+    "price": 8.8,
+    "image": "main/image/管院定制笔记本.png",
+    "featured": true,
+    "order": 100,
+    "category": "定制文创",
+    "description": "厦门大学管理学院定制笔记本，学术记录专用。",
+    "likes": 1,
+    "views": 8
+  },
+  {
+    "id": "p2",
+    "title": "《电子商务概论》教材",
+    "price": 38.8,
+    "image": "main/image/管院电商概论教材.png",
+    "featured": true,
+    "order": 90,
+    "category": "管院教材",
+    "description": "配教师讲义，适合电子商务必修课程。",
+    "views": 1
+  },
+  {
+    "id": "p3",
+    "title": "管院学术会议包",
+    "price": 28.8,
+    "image": "main/image/管院学术会议包.png",
+    "featured": true,
+    "order": 80,
+    "category": "定制文创",
+    "description": "防水耐磨，适合学术会议与答辩使用。"
+  },
+  {
+    "id": "p4",
+    "title": "管院运动套装",
+    "price": 128.8,
+    "image": "main/image/管院运动套装.png",
+    "featured": true,
+    "order": 70,
+    "category": "运动装备",
+    "description": "速干运动套装，院运会指定款。"
+  },
+  {
+    "id": "p5",
+    "title": "管院办公文具套装",
+    "price": 18.8,
+    "image": "main/image/管院办公文具套装.png",
+    "order": 10,
+    "category": "办公用品",
+    "description": "中性笔、文件夹、便利贴套装，办公学习两相宜。"
+  },
+  {
+    "id": "p6",
+    "title": "管院二手教材",
+    "price": 3.8,
+    "image": "main/image/二手管院教材.png",
+    "order": 5,
+    "category": "二手闲置",
+    "description": "含学霸笔记，八成新，价格实惠。"
+  },
+  {
+    "id": "p7",
+    "title": "管院校内配送服务",
+    "price": 2,
+    "image": "main/image/管院配送.png",
+    "order": 1,
+    "category": "服务",
+    "description": "支持校内配送与成枫楼自提，配送便捷。",
+    "featured": false
+  },
+  {
+    "id": "p8",
+    "title": "管院2025纪念币",
+    "price": 10,
+    "image": "main/image/管院纪念币.png",
+    "order": 2,
+    "category": "定制文创",
+    "description": "限量纪念币，适合收藏与纪念。",
+    "views": 1,
+    "featured": false
+  }
+]
