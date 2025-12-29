@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>全部商品 - 厦大电商网</title>
+  <link rel="stylesheet" href="/static/vendor/onlineShop/css/style.css">
+  <style>
+    body{font-family:Tahoma,Arial,'\5b8b\4f53',sans-serif;background:#fff;color:#1f1f1f;padding:20px}
+    .wrap{max-width:1200px;margin:20px auto}
+    .goods-title{font-size:20px;color:#013D86;margin-bottom:12px;border-bottom:3px solid #013D86;padding-bottom:12px}
+    .goods-list{display:flex;flex-wrap:wrap;gap:20px}
+    .goods-item{width:calc(25% - 15px);min-width:220px;border:1px solid #EAEFF7;border-radius:8px;overflow:hidden;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,0.04)}
+    .goods-img{width:100%;height:200px;object-fit:cover}
+    .goods-info{padding:12px}
+    .goods-price{color:#013D86;font-weight:bold;margin-top:8px}
+    @media screen and (max-width:1023px){ .goods-item{width:calc(50% - 10px)} }
+    @media screen and (max-width:767px){ .goods-item{width:100%} }
+    .search-bar{margin-bottom:16px;display:flex;gap:8px;align-items:center}
+    .search-input{flex:1;padding:8px;border:1px solid #e6eef8;border-radius:4px}
+    .btn{background:#013D86;color:#fff;padding:8px 12px;border-radius:6px;border:none;cursor:pointer}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1 class="goods-title">全部商品</h1>
+    <div id="catalog-cats" style="margin-bottom:12px;display:flex;gap:8px;flex-wrap:wrap"></div>
+    <div class="search-bar">
+      <input id="catalog-search" class="search-input" placeholder="按标题或分类搜索">
+      <button id="catalog-search-btn" class="btn">搜索</button>
+      <button id="catalog-refresh" class="btn" style="background:#4CAF50">刷新</button>
+    </div>
+    <div id="catalog-list" class="goods-list"></div>
+  </div>
+
+  <script>
+    const CATALOG_CATEGORIES = ['全部','管院教材','定制文创','运动装备','办公用品','宿舍用品','二手闲置','其他'];
+    const API = 'http://localhost:3000';
+    function getQueryParam(name){ return new URLSearchParams(window.location.search).get(name); }
+    // 显示分类到产品 category 字段的映射（显示名 -> products.json 中的 category）
+    // 现在产品 category 已使用展示分类名，映射保持为恒等（便于后续修改）
+    const CATEGORY_MAP = {
+      '管院教材': '管院教材',
+      '定制文创': '定制文创',
+      '运动装备': '运动装备',
+      '办公用品': '办公用品',
+      '宿舍用品': '宿舍用品',
+      '二手闲置': '二手闲置',
+      '管院团购': '管院团购',
+      '周边': '周边',
+      '服务': '服务',
+      '其他': '其他'
+    };
+
+    function renderCategoryTabs(selected) {
+      const wrap = document.getElementById('catalog-cats');
+      wrap.innerHTML = '';
+      CATALOG_CATEGORIES.forEach(cat => {
+        const btn = document.createElement('button');
+        btn.className = 'btn';
+        btn.style.background = (cat === selected || (!selected && cat==='全部')) ? '#013D86' : '#EAEFF7';
+        btn.style.color = (cat === selected || (!selected && cat==='全部')) ? '#fff' : '#013D86';
+        btn.textContent = cat;
+        btn.addEventListener('click', ()=> {
+          const q = cat === '全部' ? '' : cat;
+          // update URL param without reload
+          const url = new URL(window.location.href);
+          if (q) url.searchParams.set('category', q);
+          else url.searchParams.delete('category');
+          history.replaceState({}, '', url.toString());
+          loadAllProducts(document.getElementById('catalog-search').value.trim());
+        });
+        wrap.appendChild(btn);
+      });
+    }
+    async function loadAllProducts(q){
+      try{
+        const res = await fetch(`${API}/api/products`);
+        const products = await res.json();
+        let list = products || [];
+        const selectedCat = getQueryParam('category') || '';
+        // render category tabs
+        renderCategoryTabs(selectedCat);
+        if (selectedCat && selectedCat !== '全部') {
+          if (selectedCat === '其他') {
+            // '其他' = 所有不在已知分类列表（除去 全部 与 其他 自身）的商品
+            const known = CATALOG_CATEGORIES.filter(c => c !== '全部' && c !== '其他');
+            // map known display names to product categories
+            const knownProductCats = known.map(d => CATEGORY_MAP[d] || d);
+            list = list.filter(p => !(knownProductCats.includes(p.category || '')));
+          } else {
+            // map display category to actual product.category if mapping exists
+            const mapped = CATEGORY_MAP[selectedCat] || selectedCat;
+            list = list.filter(p => (p.category||'') === mapped);
+          }
+        }
+        if (q) {
+          const s = q.toLowerCase();
+          list = list.filter(p => (p.title||'').toLowerCase().includes(s) || (p.category||'').toLowerCase().includes(s) || (p.description||'').toLowerCase().includes(s));
+        }
+        const container = document.getElementById('catalog-list');
+        container.innerHTML = '';
+        if (!list.length) { container.innerHTML = '<p style="padding:20px;color:#666">未找到商品</p>'; return; }
+        list.forEach(prod => {
+          const item = document.createElement('div');
+          item.className = 'goods-item';
+          item.innerHTML = `
+            <a href="/static/main/product.html?id=${encodeURIComponent(prod.id)}" class="goods-link">
+              <img src="${API}/static/${prod.image}" alt="${prod.title||''}" class="goods-img">
+            </a>
+            <div class="goods-info">
+              <a href="/static/main/product.html?id=${encodeURIComponent(prod.id)}" class="goods-name goods-a">${prod.title||''}</a>
+              <div class="goods-price">¥${Number(prod.price||0).toFixed(2)}</div>
+              <div style="margin-top:6px;font-size:12px;color:#666">👍 ${prod.likes||0} · 评论 ${(prod._commentCount)||0}</div>
+            </div>`;
+          // allow clicking anywhere on card to navigate
+          item.addEventListener('click', function(e){
+            const anchor = this.querySelector('a.goods-link');
+            if (anchor) window.location.href = anchor.href;
+          });
+          container.appendChild(item);
+        });
+      } catch (err){
+        console.warn('加载全部商品失败', err);
+        document.getElementById('catalog-list').innerHTML = '<p style="padding:20px;color:#c00">加载商品失败（请检查本地服务）</p>';
+      }
+    }
+
+    document.getElementById('catalog-search-btn').addEventListener('click', ()=> loadAllProducts(document.getElementById('catalog-search').value.trim()));
+    document.getElementById('catalog-refresh').addEventListener('click', ()=> loadAllProducts(''));
+
+    // load on page ready
+    window.addEventListener('load', ()=> loadAllProducts(''));
+  </script>
+</body>
+</html>
+
+

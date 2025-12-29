@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <title>厦大电商网 - 导航栏</title>
+    <!-- vendor styles copied to main/vendor/onlineShop/ -->
+    <link rel="stylesheet" href="vendor/onlineShop/css/style.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+		body { 
+    		font: 12px/1.5 tahoma, arial, 'Hiragino Sans GB', '\5b8b\4f53', sans-serif; 
+    		color: #1f1f1f; 
+    		background: #fff; 
+    		background-image: url("image/背景.png");
+    		background-repeat: repeat;
+		}
+		a { text-decoration: none; }
+		.nav-a { font-weight: bold; color: #FFFEFD; background: #013D86; padding: 5px 10px; border-radius: 5px; font-size: 16px; }
+		.nav-a:hover { background: #fff; color: #013D86; }
+
+		ul { list-style: none; }
+		img { border: 0; vertical-align: middle; display: block; max-width: 55%; height: auto; }
+
+		.site-nav { 
+    		z-index: 9999; 
+    		width: 100%; 
+    		background: #013D86; 
+    		position: fixed; 
+    		top: 0;
+			left: 0;
+			right: 0;
+		}
+		.site-nav .site-nav-bd { 
+    		margin: 0 auto; 
+    		padding: 0 40px; 
+    		width: 100%; 
+    		max-width: 1760px; 
+    		min-width: 1200px; 
+    		height: 45px; 
+    		line-height: 45px; 
+		}
+		.site-nav-bd-l { float: left; }
+		.site-nav-bd-r { float: right; }
+		.site-nav-menu { float: left; margin: 0 12px; position: relative; }
+		.site-nav-menu .site-nav-menu-hd { height: 45px; cursor: pointer; }
+		.site-nav-pipe { padding: 0 8px; color: #FFFEFD; }
+    </style>
+</head>
+<body>
+    <div class="site-nav" id="top">
+                <div class="site-nav-bd">
+            <div class="site-nav-bd-l">
+                <ul>
+					<li class="site-nav-menu">
+						<a href="https://sm.xmu.edu.cn/" target="_blank"><img src="image/logo.png" alt=""></a>
+					</li>
+                </ul>
+            </div>
+            
+            <div class="site-nav-bd-r">
+                <ul>
+                    <li class="site-nav-menu">
+                        <div class="site-nav-menu-hd">
+                            <a href="javascript:void(0)" class="nav-a" onclick="navigateMain('/static/main/login.html')">师生登录</a>
+                            <span class="site-nav-pipe">|</span>
+                            <a href="javascript:void(0)" class="nav-a" onclick="navigateMain('/static/main/register.html')">游客注册</a>
+                        </div>
+                    </li>
+                    <li class="site-nav-menu">
+                        <div class="site-nav-menu-hd">
+                            <a href="javascript:void(0)" class="nav-a" onclick="navigateMain('/static/main/main.html')">主页</a>
+                        </div>
+                    </li>
+                    <li class="site-nav-menu">
+                        <div class="site-nav-menu-hd">
+                            <a href="javascript:void(0)" class="nav-a" onclick="navigateMain('/static/main/admin.html')">我的电商</a>
+                        </div>
+                    </li>
+                    <li class="site-nav-menu">
+                        <div class="site-nav-menu-hd">
+                            <a href="javascript:void(0)" class="nav-a" onclick="navigateMain('/static/main/shopcart.html')">购物车</a>
+                        </div>
+                    </li>
+                    <li class="site-nav-menu">
+                        <div class="site-nav-menu-hd">
+                            <a href="https://xmu-ec.com/service" class="nav-a">管院客服</a>
+                        </div>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</body>
+<script>
+  // 尝试让 header 的链接在 frameset 情况下控制名为 mainFrame 的主窗口，
+  // 否则在同一窗口导航到目标 URL（指向 main 页面）
+  function navigateMain(url) {
+    // 强化：如果目标为后台或购物车，先检查登录状态并根据角色导航
+    function getCurrentUser() {
+      try { return JSON.parse(localStorage.getItem('currentUser')||'null'); } catch(e){ return null; }
+    }
+    try {
+      const user = getCurrentUser();
+      // 当访问后台页时，需登录；管理员去后台，普通用户去个人中心
+      if (url && url.indexOf('admin.html') !== -1) {
+        if (!user) {
+          // 引导登录，并传递目标页面
+          url = '/static/main/login.html?redirect=' + encodeURIComponent('/static/main/admin.html');
+        } else {
+          if (user.role === 'admin') {
+            url = '/static/main/admin.html';
+          } else {
+            url = '/static/main/my-account.html';
+          }
+        }
+      }
+      // 购物车需登录
+      if (url && url.indexOf('shopcart.html') !== -1) {
+        if (!user) {
+          url = '/static/main/login.html?redirect=' + encodeURIComponent('/static/main/shopcart.html');
+        } else {
+          url = '/static/main/shopcart.html';
+        }
+      }
+      // 如果存在顶层 frames 且有 mainFrame，导航主框架
+      if (window.top && window.top !== window && window.top.frames && window.top.frames['mainFrame']) {
+        window.top.frames['mainFrame'].location.href = url;
+        return;
+      }
+      if (window.parent && window.parent !== window) { window.parent.location.href = url; return; }
+    } catch (e) {
+      // ignore
+    }
+    window.location.href = url;
+  }
+</script>
+</html>

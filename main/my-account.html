@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>我的账户 - 管院电商网</title>
+  <link rel="stylesheet" href="/static/vendor/onlineShop/css/style.css">
+  <style>
+    body{font-family:Tahoma,Arial,'\5b8b\4f53',sans-serif;background:#fff;color:#1f1f1f;padding:20px}
+    .wrap{max-width:900px;margin:20px auto}
+    .panel{background:#fff;padding:16px;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,0.06)}
+    .form-row{display:flex;gap:8px;align-items:center;margin-top:8px}
+    label{width:120px;color:#013D86;font-weight:bold}
+    input{flex:1;padding:8px;border:1px solid #e6eef8;border-radius:4px}
+    .btn{background:#013D86;color:#fff;padding:8px 12px;border-radius:6px;border:none;cursor:pointer}
+    table{width:100%;border-collapse:collapse;margin-top:12px}
+    th,td{padding:8px;border-bottom:1px solid #eee;text-align:left}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>个人中心</h1>
+    <div class="panel" id="profile-panel">
+      <h3>个人信息</h3>
+      <div class="form-row"><label>用户名</label><div id="acct-username"></div></div>
+      <div class="form-row"><label>昵称</label><input id="acct-nickname"></div>
+      <div style="text-align:right;margin-top:8px"><button id="save-nick" class="btn">保存昵称</button></div>
+      <hr>
+      <h3>修改密码</h3>
+      <div class="form-row"><label>旧密码</label><input id="acct-oldpass" type="password" placeholder="请输入当前密码"></div>
+      <div class="form-row"><label>新密码</label><input id="acct-newpass" type="password" placeholder="请输入新密码"></div>
+      <div style="text-align:right;margin-top:8px"><button id="change-pass" class="btn">修改密码</button></div>
+      <hr>
+      <div style="text-align:right;margin-top:16px">
+        <button id="logout-btn" class="btn" style="background:#ff4757;border-color:#ff4757;">退出登录</button>
+      </div>
+    </div>
+
+    <div class="panel" id="orders-panel" style="margin-top:16px">
+      <h3>我的订单</h3>
+      <div id="orders-wrap">加载中...</div>
+    </div>
+  </div>
+  <script>
+    const API = 'http://localhost:3000';
+    function getCurrentUser(){ try{return JSON.parse(localStorage.getItem('currentUser')||'null')}catch(e){return null} }
+    async function loadProfile(){
+      const u = getCurrentUser();
+      if (!u) { window.location.href = '/static/main/login.html'; return; }
+      document.getElementById('acct-username').innerText = u.username || '';
+      document.getElementById('acct-nickname').value = u.nickname || u.username || '';
+      // load orders
+      try {
+        const res = await fetch(`${API}/api/orders`);
+        const list = await res.json();
+        const mine = (list||[]).filter(o => String(o.userId) === String(u.id) || String(o.username) === String(u.username));
+        const wrap = document.getElementById('orders-wrap');
+        if (!mine.length) { wrap.innerHTML = '<p>暂无订单</p>'; return; }
+        const rows = mine.map(o=>`<tr><td>${o.id}</td><td>¥${Number(o.total||0).toFixed(2)}</td><td>${o.createdAt||''}</td></tr>`).join('');
+        wrap.innerHTML = `<table><thead><tr><th>订单ID</th><th>金额</th><th>时间</th></tr></thead><tbody>${rows}</tbody></table>`;
+      } catch(e){ console.warn(e); document.getElementById('orders-wrap').innerText='无法加载订单'; }
+    }
+    document.getElementById('save-nick').addEventListener('click', async function(){
+      const u = getCurrentUser(); if (!u) { window.location.href='/static/main/login.html'; return; }
+      const nick = document.getElementById('acct-nickname').value.trim();
+      try{
+        await fetch(`${API}/api/users/${encodeURIComponent(u.id)}`, { method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ nickname: nick })});
+        // update localStorage
+        u.nickname = nick; localStorage.setItem('currentUser', JSON.stringify(u));
+        alert('已保存昵称');
+      } catch(e){ console.warn(e); alert('保存失败'); }
+    });
+    document.getElementById('change-pass').addEventListener('click', async function(){
+      const u = getCurrentUser(); if (!u) { window.location.href='/static/main/login.html'; return; }
+      const op = document.getElementById('acct-oldpass').value.trim();
+      const np = document.getElementById('acct-newpass').value.trim();
+      if (!op) { alert('请输入旧密码'); return; }
+      if (!np) { alert('请输入新密码'); return; }
+      try{
+        const res = await fetch(`${API}/api/users/${encodeURIComponent(u.id)}`, {
+          method:'PUT',
+          headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({ oldPassword: op, password: np })
+        });
+        if (!res.ok) {
+          const err = await res.json();
+          alert('修改失败: ' + (err.error || res.statusText));
+          return;
+        }
+        alert('密码已修改');
+        document.getElementById('acct-oldpass').value = '';
+        document.getElementById('acct-newpass').value = '';
+      } catch(e){ console.warn(e); alert('修改失败'); }
+    });
+    document.getElementById('logout-btn').addEventListener('click', function(){
+      if (confirm('确定要退出登录吗？')) {
+        localStorage.removeItem('currentUser');
+        alert('已退出登录');
+        window.location.href = 'main.html';
+      }
+    });
+    loadProfile();
+  </script>
+</body>
+</html>
+
+

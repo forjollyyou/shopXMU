@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>下单与反馈 - 管院电商网</title>
+  <link rel="stylesheet" href="vendor/onlineShop/css/style.css">
+  <style>
+    body{font-family:Tahoma,Arial,'\5b8b\4f53',sans-serif;background:#fff;color:#1f1f1f;padding:20px}
+    .box{max-width:720px;margin:24px auto;background:#fff;padding:20px;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,0.06)}
+    h2{color:#013D86;margin-bottom:12px}
+    .form-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+    label{width:160px;font-weight:bold;color:#013D86}
+    input,textarea{flex:1;padding:8px;border:1px solid #e6eef8;border-radius:4px}
+    .actions{text-align:right;margin-top:12px}
+    .btn{background:#013D86;color:#fff;padding:8px 12px;border-radius:6px;border:none;cursor:pointer}
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h2>下单与师生反馈</h2>
+    <div id="product-info" style="margin-bottom:12px;color:#666"></div>
+    <form id="order-form">
+      <div class="form-row"><label>商品</label><input id="of-product" readonly></div>
+      <div class="form-row"><label>申请人（姓名）</label><input id="of-name" required></div>
+      <div class="form-row"><label>学号</label><input id="of-stu" pattern="\\d{14}" placeholder="14位学号"></div>
+      <div class="form-row"><label>联系邮箱</label><input id="of-email" type="email" placeholder="xxx@stu.xmu.edu.cn"></div>
+      <div class="form-row"><label>取货日期</label><input id="of-date" type="date" required></div>
+      <div class="form-row"><label>数量与备注</label><input id="of-note" placeholder="数量/备注"></div>
+      <div class="form-row" style="margin-top:8px"><label>反馈内容</label><textarea id="of-feedback" rows="4" placeholder="订单或商品反馈（选填）"></textarea></div>
+      <div class="actions">
+        <button type="submit" class="btn">提交订单并反馈</button>
+      </div>
+    </form>
+    <p style="color:#666;margin-top:10px">提交后管理员会在后台查看订单与反馈。</p>
+  </div>
+
+  <script>
+    const API = 'http://localhost:3000';
+    function getQuery(name){ return new URLSearchParams(window.location.search).get(name); }
+    (async function init(){
+      const id = getQuery('id');
+      let prod = null;
+      if (id) {
+        try {
+          const res = await fetch(`${API}/api/products`);
+          const list = await res.json();
+          prod = (list||[]).find(p => String(p.id) === String(id));
+        } catch (e) { console.warn('无法获取商品', e); }
+      }
+      document.getElementById('product-info').innerText = prod ? `${prod.title || prod.name} — ¥${Number(prod.price||0).toFixed(2)}` : '未选择商品';
+      if (prod) document.getElementById('of-product').value = prod.title || prod.name || '';
+      // set min date to today
+      document.getElementById('of-date').min = new Date().toISOString().split('T')[0];
+
+      document.getElementById('order-form').addEventListener('submit', async function(e){
+        e.preventDefault();
+        const name = document.getElementById('of-name').value.trim();
+        const stu = document.getElementById('of-stu').value.trim();
+        const email = document.getElementById('of-email').value.trim();
+        const date = document.getElementById('of-date').value;
+        const note = document.getElementById('of-note').value.trim();
+        const feedback = document.getElementById('of-feedback').value.trim();
+        if (!name || !date) { alert('姓名与取货日期为必填'); return; }
+        const order = {
+          id: Date.now().toString(),
+          username: name,
+          userId: stu || '',
+          email: email || '',
+          productId: prod ? prod.id : null,
+          productName: prod ? (prod.title||prod.name) : '',
+          note,
+          feedback,
+          total: prod ? Number(prod.price || 0) : 0,
+          createdAt: new Date().toISOString()
+        };
+        try {
+          const res = await fetch(`${API}/api/orders`, { method: 'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(order) });
+          if (!res.ok) { const er = await res.json(); alert('提交失败：' + (er.error || res.statusText)); return; }
+          alert('提交成功，订单ID：' + order.id);
+          window.location.href = 'main.html';
+        } catch (err) {
+          console.warn(err);
+          alert('网络错误或本地服务未启动');
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
+
+

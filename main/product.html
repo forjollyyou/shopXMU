@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>商品详情</title>
+    <!-- vendor styles/scripts copied to main/vendor/onlineShop/ (if present) -->
+    <link rel="stylesheet" href="vendor/onlineShop/css/style.css">
+    <script src="vendor/onlineShop/js/site.js" defer></script>
+    <style>
+        body { font-family: Tahoma, Arial, '\5b8b\4f53', sans-serif; padding: 20px; background: #fff; color:#1f1f1f; }
+        .container { max-width: 900px; margin: 0 auto; background:#fff; padding:20px; border-radius:8px; box-shadow:0 4px 12px rgba(0,0,0,0.06);}
+        .prod-row { display:flex; gap:20px; flex-wrap:wrap; align-items:flex-start; }
+        .prod-img { width:320px; border-radius:6px; overflow:hidden; }
+        .prod-img img { width:100%; display:block; }
+        .prod-info { flex:1; min-width:220px; }
+        .prod-title { font-size:22px; color:#013D86; margin-bottom:10px; }
+        .prod-price { font-size:20px; color:#013D86; font-weight:bold; margin:8px 0; }
+        .btn { display:inline-block; background:#013D86; color:#fff; padding:10px 16px; border-radius:6px; cursor:pointer; border:none; }
+        .btn.secondary { background:#EAEFF7; color:#013D86; margin-left:8px; border:1px solid rgba(1,61,134,0.08); }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="main.html">← 返回首页</a>
+        <div id="product" style="margin-top:12px;">
+            <div class="prod-row">
+                <div class="prod-img" id="prod-img"><img src="" alt=""></div>
+                <div class="prod-info">
+                    <div class="prod-title" id="prod-title">加载中...</div>
+                    <div style="color:#666;font-size:12px;margin-top:6px;">访问量：<span id="prod-visit-count">--</span></div>
+                    <div class="prod-price" id="prod-price"></div>
+                    <div id="prod-desc" style="color:#666;margin-top:10px;"></div>
+                    <div style="margin-top:12px;color:#666;">
+                        <button id="like-btn" class="btn secondary" style="display:inline-block;margin-right:8px">👍 <span id="like-count">0</span></button>
+                        <button id="open-order-form" class="btn">购买并填写反馈表单</button>
+                    </div>
+                    <div style="margin-top:18px;">
+                        <button id="add-to-cart" class="btn">加入购物车</button>
+                        <button id="buy-now" class="btn secondary">立即购买（模拟）</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_ORIGIN = 'http://localhost:3000';
+
+        function getQueryParam(name) {
+            const params = new URLSearchParams(window.location.search);
+            return params.get(name);
+        }
+
+        async function fetchProduct(id) {
+            try {
+                const res = await fetch(`${API_ORIGIN}/api/products`);
+                const list = await res.json();
+                return list.find(p => String(p.id) === String(id));
+            } catch (err) {
+                console.error(err);
+                return null;
+            }
+        }
+
+        async function load() {
+            const id = getQueryParam('id');
+            if (!id) {
+                document.getElementById('prod-title').innerText = '未找到商品ID';
+                return;
+            }
+            const prod = await fetchProduct(id);
+            if (!prod) {
+                document.getElementById('prod-title').innerText = '商品未找到';
+                return;
+            }
+            document.getElementById('prod-title').innerText = prod.title || prod.name;
+            document.getElementById('prod-price').innerText = '¥' + Number(prod.price).toFixed(2);
+            document.getElementById('prod-desc').innerText = prod.description || '';
+            const imgEl = document.querySelector('#prod-img img');
+            imgEl.src = `${API_ORIGIN}/static/${prod.image}`;
+            imgEl.alt = prod.title || prod.name;
+
+            document.getElementById('add-to-cart').addEventListener('click', async () => {
+                // 检查登录状态
+                const userStr = localStorage.getItem('currentUser');
+                if (!userStr) {
+                    if (confirm('请先登录再添加商品到购物车，是否跳转到登录页？')) {
+                        window.location.href = 'login.html';
+                    }
+                    return;
+                }
+
+                try {
+                    const cartRes = await fetch(`${API_ORIGIN}/api/cart`);
+                    const cart = await cartRes.json();
+                    cart.push({
+                        id: prod.id,
+                        name: prod.title || prod.name,
+                        price: Number(prod.price),
+                        src: `${API_ORIGIN}/static/${prod.image}`
+                    });
+                    await fetch(`${API_ORIGIN}/api/cart`, {
+                        method: 'PUT',
+                        headers: {'Content-Type':'application/json'},
+                        body: JSON.stringify(cart)
+                    });
+                    alert('已加入购物车');
+                } catch (err) {
+                    console.warn('加入购物车失败', err);
+                    alert('加入购物车失败（请确保本地服务已启动）');
+                }
+            });
+
+            document.getElementById('buy-now').addEventListener('click', function() {
+                // 快速提示并跳转到订单表单页
+                window.location.href = `order-form.html?id=${encodeURIComponent(id)}`;
+            });
+
+            // 打开独立下单/反馈表单页面
+            document.getElementById('open-order-form').addEventListener('click', function() {
+                window.location.href = `order-form.html?id=${encodeURIComponent(id)}`;
+            });
+
+            // 点赞（更新 products 的 likes 字段）
+            const likeBtn = document.getElementById('like-btn');
+            async function refreshLikes() {
+                try {
+                    const res = await fetch(`${API_ORIGIN}/api/products`);
+                    const list = await res.json();
+                    const prod = (list||[]).find(p => String(p.id) === String(id));
+                    const count = (prod && Number(prod.likes)) || 0;
+                    document.getElementById('like-count').innerText = count;
+                } catch (err) { console.warn('无法获取点赞数', err); }
+            }
+            likeBtn.addEventListener('click', async function() {
+                try {
+                    const res = await fetch(`${API_ORIGIN}/api/products`);
+                    const list = await res.json();
+                    const prod = (list||[]).find(p => String(p.id) === String(id));
+                    const current = (prod && Number(prod.likes)) || 0;
+                    await fetch(`${API_ORIGIN}/api/products/${encodeURIComponent(id)}`, {
+                        method: 'PUT',
+                        headers: {'Content-Type':'application/json'},
+                        body: JSON.stringify({ likes: current + 1 })
+                    });
+                    await refreshLikes();
+                } catch (err) { console.warn('点赞失败', err); alert('点赞失败（请检查本地服务）'); }
+            });
+            await refreshLikes();
+
+            // 商品级访问统计：仅统计当前商品详情页访问量（存储在 products.json 的 views 字段）
+            (async function incrementProductViews() {
+                try {
+                    // 获取当前最新商品数据，再发起 PUT 更新 views 字段（合并更新）
+                    const getRes = await fetch(`${API_ORIGIN}/api/products`);
+                    if (!getRes.ok) throw new Error('无法获取商品列表');
+                    const all = await getRes.json();
+                    const cur = (all || []).find(p => String(p.id) === String(id));
+                    const newViews = ((cur && Number(cur.views)) || 0) + 1;
+                    // 更新商品的 views 字段（合并）
+                    const putRes = await fetch(`${API_ORIGIN}/api/products/${encodeURIComponent(id)}`, {
+                        method: 'PUT',
+                        headers: {'Content-Type':'application/json'},
+                        body: JSON.stringify({ views: newViews })
+                    });
+                    if (putRes.ok) {
+                        const el = document.getElementById('prod-visit-count');
+                        if (el) el.innerText = newViews;
+                    } else {
+                        console.warn('更新商品访问量失败', putRes.status);
+                    }
+                } catch (err) {
+                    console.warn('增加商品访问量失败', err);
+                }
+            })();
+            // 评论：按商品提交并加载已批准评论
+            async function loadComments() {
+                try {
+                    const res = await fetch(`${API_ORIGIN}/api/comments`);
+                    const list = await res.json();
+                    const approved = (list||[]).filter(c => c.approved === true && String(c.productId) === String(id)).slice().reverse();
+                    const container = document.createElement('div');
+                    container.style.marginTop = '12px';
+                    if (!approved.length) {
+                        container.innerHTML = '<p style="color:#666">暂无评论</p>';
+                    } else {
+                        container.innerHTML = approved.map(c => `<div style="padding:8px;border-bottom:1px solid #eee"><strong>${c.name||'匿名'}</strong> <span style="color:#999;font-size:12px"> ${c.createdAt||''}</span><div>${c.text||c.comment||''}</div></div>`).join('');
+                    }
+                    const commentsWrapOld = document.getElementById('product-comments-wrap');
+                    if (commentsWrapOld) commentsWrapOld.parentNode.removeChild(commentsWrapOld);
+                    const wrap = document.createElement('div');
+                    wrap.id = 'product-comments-wrap';
+                    wrap.style.marginTop = '18px';
+                    wrap.innerHTML = `<h3 style="margin-bottom:8px;color:#013D86">商品评论</h3>
+                        <div id="comments-list-area"></div>
+                        <div style="margin-top:8px;">
+                            <input id="comment-name" placeholder="姓名（可选）" style="padding:8px;margin-bottom:6px;width:100%">
+                            <textarea id="comment-text" placeholder="写下你的评论..." rows="3" style="width:100%;padding:8px"></textarea>
+                            <div style="text-align:right;margin-top:6px"><button id="comment-submit" class="btn">提交评论（需后台审核）</button></div>
+                        </div>`;
+                    document.querySelector('.prod-info').appendChild(wrap);
+                    document.getElementById('comments-list-area').innerHTML = container.innerHTML;
+                    document.getElementById('comment-submit').addEventListener('click', async function() {
+                        const name = document.getElementById('comment-name').value.trim() || '匿名';
+                        const text = document.getElementById('comment-text').value.trim();
+                        if (!text) { alert('评论内容不能为空'); return; }
+                        try {
+                            const body = { id: Date.now().toString(), productId: id, name, text, createdAt: new Date().toISOString(), approved: false };
+                            const cres = await fetch(`${API_ORIGIN}/api/comments`, { method: 'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
+                            if (!cres.ok) { const e = await cres.json(); alert('提交失败：' + (e.error||cres.statusText)); return; }
+                            alert('评论已提交，管理员审核后可见');
+                            document.getElementById('comment-text').value = '';
+                        } catch (err) {
+                            console.warn('提交评论失败', err); alert('提交失败（请检查本地服务）');
+                        }
+                    });
+                } catch (err) { console.warn('加载评论失败', err); }
+            }
+            loadComments();
+        }
+
+        load();
+    </script>
+</body>
+</html>
+

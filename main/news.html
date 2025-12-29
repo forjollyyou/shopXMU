@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>新闻详情</title>
+  <!-- vendor styles/scripts copied to main/vendor/onlineShop/ -->
+  <link rel="stylesheet" href="vendor/onlineShop/css/style.css">
+  <script src="vendor/onlineShop/js/site.js" defer></script>
+  <style>
+    body{font-family:Tahoma,Arial,'\5b8b\4f53',sans-serif;background:#fff;color:#1f1f1f;padding:20px}
+    .wrap{max-width:900px;margin:40px auto}
+    .title{color:#013D86;font-size:22px;font-weight:bold;margin-bottom:8px}
+    .meta{color:#666;font-size:12px;margin-bottom:12px}
+    .img{width:100%;max-height:420px;object-fit:cover;border-radius:6px;margin-bottom:12px}
+    .content{line-height:1.8;color:#333}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <a href="main.html">← 返回首页</a>
+    <div id="news"></div>
+  </div>
+  <script>
+    const API = 'http://localhost:3000';
+    function getQueryParam(name){ return new URLSearchParams(window.location.search).get(name); }
+    async function load() {
+      const id = getQueryParam('id');
+      if (!id) { document.getElementById('news').innerText='未提供新闻ID'; return; }
+      try {
+        const res = await fetch(`${API}/api/news`);
+        const list = await res.json();
+        const item = (list||[]).find(n => String(n.id)===String(id));
+        if (!item) { document.getElementById('news').innerText='未找到新闻'; return; }
+        const html = document.createElement('div');
+        html.innerHTML = `
+          <div class="title">${item.title}</div>
+          <div class="meta">${item.createdAt || ''}</div>
+          ${item.image ? `<img class="img" src="${API}/static/${item.image}" alt="${item.title}">` : ''}
+          <div class="content">${item.summary || item.content || ''}</div>
+        `;
+        document.getElementById('news').appendChild(html);
+      } catch (err) {
+        document.getElementById('news').innerText='加载失败';
+        console.warn(err);
+      }
+    }
+    load();
+  </script>
+</body>
+</html>
+

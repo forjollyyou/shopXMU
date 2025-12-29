@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+	<meta charset="UTF-8">
+	<title>后台 MIS 管理</title>
+	<link rel="stylesheet" href="fonts/glyphicons/css/glyphicons.css">
+	<link rel="stylesheet" href="css/style.css">
+	<style>
+		.container{max-width:1000px;margin:20px auto;background:#fff;padding:20px;border-radius:6px;}
+		.row{display:flex;gap:12px;align-items:center;margin-bottom:8px;}
+		.btn{background:#013D86;color:#fff;padding:6px 10px;border-radius:4px;text-decoration:none;}
+		.table{width:100%;border-collapse:collapse;margin-top:12px;}
+		.table th, .table td{border:1px solid #eee;padding:8px;text-align:left;}
+	</style>
+</head>
+<body>
+	<div class="container">
+		<h2>后台管理（仅前端演示）</h2>
+		<p>说明：此页面为前端 MIS 演示，数据来自 localStorage（商品/购物车/评论）。</p>
+		<div>
+			<a href="#" id="reload-data" class="btn">刷新数据</a>
+			<a href="#" id="clear-comments" class="btn" style="background:#cc0000;">清空所有评论</a>
+		</div>
+
+		<h3 style="margin-top:18px;">商品（来自商品列表）</h3>
+		<table class="table" id="products-table">
+			<thead><tr><th>商品ID</th><th>名称</th><th>价格</th><th>图片</th></tr></thead>
+			<tbody></tbody>
+		</table>
+
+		<h3 style="margin-top:18px;">购物车（用户加入）</h3>
+		<table class="table" id="cart-table">
+			<thead><tr><th>序号</th><th>商品</th><th>单价</th><th>数量</th><th>操作</th></tr></thead>
+			<tbody></tbody>
+		</table>
+
+		<h3 style="margin-top:18px;">最新评论（可删除）</h3>
+		<table class="table" id="comments-table">
+			<thead><tr><th>商品ID</th><th>作者</th><th>评论</th><th>操作</th></tr></thead>
+			<tbody></tbody>
+		</table>
+	</div>
+	<script>
+		// 读取 localStorage 并渲染表格
+		function renderAdmin() {
+			const productsTbody = document.querySelector('#products-table tbody');
+			productsTbody.innerHTML = '';
+			// 尝试从页面提取商品（示例）
+			const productEls = document.querySelectorAll('.product-box');
+			if(productEls.length){
+				productEls.forEach((el, idx) => {
+					const name = el.querySelector('h3') ? el.querySelector('h3').innerText : ('商品' + (idx+1));
+					const priceEl = el.parentElement.querySelector('.p-price') || el.parentElement.querySelector('.p-price');
+					const price = priceEl ? priceEl.innerText.replace('$','') : '0';
+					const tr = document.createElement('tr');
+					tr.innerHTML = `<td>p-${idx+1}</td><td>${name}</td><td>${price}</td><td>--</td>`;
+					productsTbody.appendChild(tr);
+				});
+			}
+
+			const cart = JSON.parse(localStorage.getItem('cartItems')||'[]');
+			const cartTbody = document.querySelector('#cart-table tbody');
+			cartTbody.innerHTML = '';
+			cart.forEach((it, i) => {
+				const tr = document.createElement('tr');
+				tr.innerHTML = `<td>${i+1}</td><td>${it.name}</td><td>¥${it.price}</td><td>${it.qty||1}</td><td><a href="#" class="del-cart" data-i="${i}">删除</a></td>`;
+				cartTbody.appendChild(tr);
+			});
+
+			// comments
+			const commentsTbody = document.querySelector('#comments-table tbody');
+			commentsTbody.innerHTML = '';
+			// 聚合所有 comments: keys start with comments:
+			for (let i=0;i<localStorage.length;i++){
+				const k = localStorage.key(i);
+				if(k && k.indexOf('comments:')===0){
+					const pid = k.split(':')[1];
+					const arr = JSON.parse(localStorage.getItem(k)||'[]');
+					arr.forEach((c, idx) => {
+						const tr = document.createElement('tr');
+						tr.innerHTML = `<td>${pid}</td><td>${c.author}</td><td>${c.text}</td><td><a href="#" class="del-comment" data-key="${k}" data-i="${idx}">删除</a></td>`;
+						commentsTbody.appendChild(tr);
+					});
+				}
+			}
+		}
+
+		document.getElementById('reload-data').addEventListener('click', function(e){ e.preventDefault(); renderAdmin();});
+		document.getElementById('clear-comments').addEventListener('click', function(e){ e.preventDefault(); 
+			// 清空所有 comments:*
+			const keys = [];
+			for (let i=0;i<localStorage.length;i++){ keys.push(localStorage.key(i)); }
+			keys.forEach(k => { if(k && k.indexOf('comments:')===0) localStorage.removeItem(k); });
+			alert('已清空评论'); renderAdmin();
+		});
+
+		document.addEventListener('click', function(e){
+			if(e.target.matches('.del-cart')){ e.preventDefault(); const i = parseInt(e.target.dataset.i); const cart = JSON.parse(localStorage.getItem('cartItems')||'[]'); cart.splice(i,1); localStorage.setItem('cartItems', JSON.stringify(cart)); renderAdmin(); }
+			if(e.target.matches('.del-comment')){ e.preventDefault(); const key = e.target.dataset.key; const i = parseInt(e.target.dataset.i); const arr = JSON.parse(localStorage.getItem(key)||'[]'); arr.splice(i,1); localStorage.setItem(key, JSON.stringify(arr)); renderAdmin(); }
+		});
+
+		// 初始渲染
+		renderAdmin();
+	</script>
+</body>
+</html>
+
+

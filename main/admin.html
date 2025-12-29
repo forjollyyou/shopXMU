@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>后台管理 - 管院电商网</title>
+  <!-- vendor styles/scripts copied to main/vendor/onlineShop/ (if present) -->
+  <link rel="stylesheet" href="vendor/onlineShop/css/style.css">
+  <script src="vendor/onlineShop/js/site.js" defer></script>
+  <style>
+    body{font-family:Tahoma,Arial,'\5b8b\4f53',sans-serif;background:#f6f8fb;color:#1f1f1f;padding:20px}
+    .wrap{max-width:1100px;margin:20px auto;background:#fff;padding:16px;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,0.06)}
+    h1{color:#013D86;margin-bottom:12px}
+    .tabs{display:flex;gap:8px;margin-bottom:12px}
+    .tab{padding:8px 12px;border-radius:6px;background:#EAEFF7;color:#013D86;cursor:pointer}
+    .tab.active{background:#013D86;color:#fff}
+    .panel{display:none}
+    .panel.active{display:block}
+    table{width:100%;border-collapse:collapse;margin-top:12px}
+    th,td{padding:8px;border-bottom:1px solid #f0f0f0;text-align:left;font-size:14px}
+    .controls{display:flex;gap:8px;align-items:center}
+    input,select,textarea{padding:6px;border:1px solid #e6eef8;border-radius:4px}
+    .btn{background:#013D86;color:#fff;padding:8px 12px;border-radius:6px;border:none;cursor:pointer}
+    .btn.warn{background:#ff6b6b}
+    .form-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+    .form-row > *{flex:1;min-width:180px}
+    .small{width:120px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>后台管理（本地演示）</h1>
+    <div class="tabs">
+      <div class="tab active" data-target="products">商品管理</div>
+      <div class="tab" data-target="orders">订单管理</div>
+      <div class="tab" data-target="users">用户管理</div>
+      <div class="tab" data-target="comments">评论管理</div>
+      <div class="tab" data-target="news">新闻管理</div>
+      <div class="tab" data-target="settings">设置</div>
+      <div class="tab" data-target="visits">访问统计</div>
+    </div>
+
+    <!-- Products -->
+    <div id="products" class="panel active">
+      <div class="controls">
+        <button id="refresh-products" class="btn">刷新</button>
+        <button id="new-product-btn" class="btn">新增商品</button>
+        <input id="prod-search" placeholder="按标题或分类搜索" style="flex:1">
+      </div>
+      <div id="product-form" style="display:none;margin-top:12px;padding:10px;border:1px solid #f0f0f0;border-radius:6px">
+        <div class="form-row">
+          <input id="prod-title" placeholder="标题">
+          <input id="prod-price" placeholder="价格" class="small" type="number" step="0.01">
+          <input id="prod-order" placeholder="排序优先级" class="small" type="number" value="0">
+          <select id="prod-category" class="small">
+            <option value="">请选择分类</option>
+            <option>管院教材</option>
+            <option>定制文创</option>
+            <option>运动装备</option>
+            <option>办公用品</option>
+            <option>宿舍用品</option>
+            <option>二手闲置</option>
+            <option>管院团购</option>
+            <option>周边</option>
+            <option>服务</option>
+            <option>其他</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <input id="prod-image" placeholder="图片路径（相对于项目根）">
+          <input id="prod-id" placeholder="（编辑时显示ID）" readonly class="small">
+        </div>
+        <div class="form-row" style="margin-top:8px;align-items:center">
+          <label style="width:auto">首页展示</label>
+          <input id="prod-featured" type="checkbox" style="transform:scale(1.2)"/>
+        </div>
+        <div style="margin-top:8px">
+          <textarea id="prod-desc" placeholder="描述" rows="3" style="width:100%"></textarea>
+        </div>
+        <div style="margin-top:8px;text-align:right">
+          <button id="save-product" class="btn">保存</button>
+          <button id="cancel-product" class="btn" style="background:#EAEFF7;color:#013D86;margin-left:8px">取消</button>
+        </div>
+      </div>
+      <table id="products-table">
+        <thead><tr><th>ID</th><th>标题</th><th>分类</th><th>价格</th><th>排序</th><th>首页</th><th>操作</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <!-- Orders -->
+    <div id="orders" class="panel">
+      <div class="controls">
+        <button id="refresh-orders" class="btn">刷新</button>
+        <button id="export-orders" class="btn" style="background:#4CAF50;margin-left:8px">导出订单CSV</button>
+      </div>
+      <table id="orders-table">
+        <thead><tr><th>订单ID</th><th>用户</th><th>金额</th><th>时间</th><th>操作</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <!-- Users -->
+    <div id="users" class="panel">
+      <div class="controls">
+        <button id="refresh-users" class="btn">刷新</button>
+      </div>
+      <table id="users-table">
+        <thead><tr><th>ID</th><th>用户名</th><th>角色</th><th>操作</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <!-- Comments -->
+    <div id="comments" class="panel">
+      <div class="controls">
+        <button id="refresh-comments" class="btn">刷新</button>
+        <button id="export-comments" class="btn" style="background:#4CAF50;margin-left:8px">导出评论CSV</button>
+      </div>
+      <table id="comments-table">
+        <thead><tr><th>ID</th><th>姓名</th><th>内容</th><th>时间</th><th>审核</th><th>操作</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <!-- News -->
+    <div id="news" class="panel">
+      <div class="controls">
+        <button id="refresh-news" class="btn">刷新</button>
+        <button id="new-news-btn" class="btn">新增新闻</button>
+      </div>
+      <div id="news-form" style="display:none;margin-top:12px;padding:10px;border:1px solid #f0f0f0;border-radius:6px">
+        <div class="form-row">
+          <input id="news-title" placeholder="标题">
+          <input id="news-id" placeholder="（编辑时显示ID）" readonly class="small">
+        </div>
+        <div class="form-row">
+          <input id="news-image" placeholder="图片路径（相对于项目根）" style="flex:1">
+          <input id="news-date" placeholder="发布日期" type="date" class="small">
+        </div>
+        <div style="margin-top:8px">
+          <textarea id="news-summary" placeholder="摘要" rows="3" style="width:100%"></textarea>
+        </div>
+        <div style="margin-top:8px;text-align:right">
+          <button id="save-news" class="btn">保存</button>
+          <button id="cancel-news" class="btn" style="background:#EAEFF7;color:#013D86;margin-left:8px">取消</button>
+        </div>
+      </div>
+      <table id="news-table">
+        <thead><tr><th>ID</th><th>标题</th><th>时间</th><th>操作</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <!-- Settings -->
+    <div id="settings" class="panel">
+      <div class="controls">
+        <button id="refresh-settings" class="btn">刷新</button>
+      </div>
+      <div style="margin-top:12px;">
+        <div class="form-row">
+          <label class="form-label" style="width:160px">首页显示商品数量（N）</label>
+          <input id="homepage-limit" type="number" min="1" value="4" class="small">
+          <div style="flex:1"></div>
+        </div>
+        <div style="margin-top:8px;text-align:right;">
+          <button id="save-settings" class="btn">保存设置</button>
+        </div>
+      </div>
+    </div>
+    <!-- Visits -->
+    <div id="visits" class="panel">
+      <div class="controls">
+        <button id="refresh-visits" class="btn">刷新</button>
+        <button id="reset-visits" class="btn" style="background:#ff6b6b;margin-left:8px">重置访问量</button>
+      </div>
+      <div style="margin-top:12px;">
+        <div class="form-row">
+          <label class="form-label" style="width:160px">当前页面总访问量</label>
+          <div id="visits-count" style="font-size:20px;color:#013D86">--</div>
+          <div style="flex:1"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API = 'http://localhost:3000';
+
+    // Tabs
+    document.querySelectorAll('.tab').forEach(t => {
+      t.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+        document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+        t.classList.add('active');
+        document.getElementById(t.dataset.target).classList.add('active');
+      });
+    });
+
+    // Helper fetch
+    async function api(path, opts) {
+      const res = await fetch(API + path, opts);
+      if (!res.ok) throw new Error((await res.json()).error || res.statusText);
+      return res.json();
+    }
+
+    // PRODUCTS
+    async function loadProducts(q) {
+      try {
+        const list = await api('/api/products');
+        const tbody = document.querySelector('#products-table tbody');
+        tbody.innerHTML = '';
+        const filtered = (list || []).filter(p => {
+          if (!q) return true;
+          const s = q.toLowerCase();
+          return (p.title||'').toLowerCase().includes(s) || (p.category||'').toLowerCase().includes(s);
+        });
+        filtered.forEach(p => {
+          const tr = document.createElement('tr');
+          const featuredLabel = p.featured ? '是' : '否';
+          tr.innerHTML = `<td>${p.id}</td><td>${p.title}</td><td>${p.category||''}</td><td>¥${Number(p.price).toFixed(2)}</td><td>${p.order||0}</td>
+            <td>${featuredLabel}</td>
+            <td>
+              <button class="btn edit-prod" data-id="${p.id}">编辑</button>
+              <button class="btn" data-action="toggle-feature" data-id="${p.id}">${p.featured ? '取消首页' : '设为首页'}</button>
+              <button class="btn warn del-prod" data-id="${p.id}">删除</button>
+            </td>`;
+          tbody.appendChild(tr);
+        });
+      } catch (err) {
+        alert('加载商品失败：' + err.message);
+      }
+    }
+
+    document.getElementById('refresh-products').addEventListener('click', () => loadProducts());
+    document.getElementById('prod-search').addEventListener('input', (e)=> loadProducts(e.target.value));
+
+    // New product
+    document.getElementById('new-product-btn').addEventListener('click', ()=>{
+      document.getElementById('product-form').style.display = 'block';
+      document.getElementById('prod-id').value = '';
+      document.getElementById('prod-title').value = '';
+      document.getElementById('prod-price').value = '';
+      document.getElementById('prod-category').value = '';
+      document.getElementById('prod-image').value = '';
+      document.getElementById('prod-desc').value = '';
+    });
+    document.getElementById('cancel-product').addEventListener('click', ()=>{
+      document.getElementById('product-form').style.display = 'none';
+    });
+
+    // 示例商品生成功能已移除
+
+    // Save product (create or update)
+    document.getElementById('save-product').addEventListener('click', async ()=>{
+      const id = document.getElementById('prod-id').value.trim();
+      const title = document.getElementById('prod-title').value.trim();
+      const price = parseFloat(document.getElementById('prod-price').value) || 0;
+      const category = document.getElementById('prod-category').value.trim();
+      const order = parseInt(document.getElementById('prod-order').value, 10) || 0;
+      const image = document.getElementById('prod-image').value.trim();
+      const featured = document.getElementById('prod-featured').checked;
+      const description = document.getElementById('prod-desc').value.trim();
+      if (!title) { alert('请输入标题'); return; }
+      try {
+        if (id) {
+          await api(`/api/products/${encodeURIComponent(id)}`, { method: 'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ title, price, category, image, description, featured, order })});
+        } else {
+          await api('/api/products', { method: 'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ title, price, category, image, description, featured, order })});
+        }
+        document.getElementById('product-form').style.display = 'none';
+        loadProducts();
+      } catch (err) {
+        alert('保存失败：' + err.message);
+      }
+    });
+
+    // Delegate edit/delete
+    document.querySelector('#products-table tbody').addEventListener('click', async (e)=>{
+      if (e.target.classList.contains('edit-prod')) {
+        const id = e.target.dataset.id;
+        try {
+          const list = await api('/api/products');
+          const p = list.find(x=>String(x.id)===String(id));
+          if (!p) throw new Error('未找到');
+          document.getElementById('product-form').style.display = 'block';
+          document.getElementById('prod-id').value = p.id;
+          document.getElementById('prod-title').value = p.title || '';
+          document.getElementById('prod-price').value = p.price || '';
+          document.getElementById('prod-category').value = p.category || '';
+          document.getElementById('prod-image').value = p.image || '';
+          document.getElementById('prod-desc').value = p.description || '';
+          document.getElementById('prod-featured').checked = !!p.featured;
+          document.getElementById('prod-order').value = (typeof p.order !== 'undefined') ? p.order : 0;
+        } catch (err) { alert('读取商品失败：'+err.message); }
+      } else if (e.target.getAttribute('data-action') === 'toggle-feature') {
+        const id = e.target.dataset.id;
+        try {
+          const list = await api('/api/products');
+          const p = list.find(x=>String(x.id)===String(id));
+          if (!p) throw new Error('未找到');
+          await api(`/api/products/${encodeURIComponent(id)}`, { method: 'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ featured: !p.featured })});
+          loadProducts();
+        } catch (err) { alert('切换首页状态失败：'+err.message); }
+      } else if (e.target.classList.contains('del-prod')) {
+        if (!confirm('确认删除该商品？')) return;
+        const id = e.target.dataset.id;
+        try {
+          await api(`/api/products/${encodeURIComponent(id)}`, { method: 'DELETE' });
+          loadProducts();
+        } catch (err) { alert('删除失败：'+err.message); }
+      }
+    });
+
+    // ORDERS
+    async function loadOrders() {
+      try {
+        const list = await api('/api/orders');
+        const tbody = document.querySelector('#orders-table tbody');
+        tbody.innerHTML = '';
+        (list || []).forEach(o => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `<td>${o.id}</td><td>${o.username||o.userId||''}</td><td>¥${Number(o.total||0).toFixed(2)}</td><td>${o.createdAt||''}</td>
+            <td><button class="btn del-order" data-id="${o.id}">删除</button></td>`;
+          tbody.appendChild(tr);
+        });
+      } catch (err) {
+        console.error('加载订单失败', err);
+        if (err && err.message && err.message.toLowerCase().includes('failed to fetch')) {
+          alert('无法连接到本地数据服务，请确认已运行 `node server/server.js`。详细错误见控制台。');
+        } else {
+          alert('加载订单失败：' + (err && err.message ? err.message : '未知错误'));
+        }
+      }
+    }
+    document.getElementById('refresh-orders').addEventListener('click', ()=>loadOrders());
+    document.querySelector('#orders-table tbody').addEventListener('click', async (e)=>{
+      if (e.target.classList.contains('del-order')) {
+        if (!confirm('确认删除该订单？')) return;
+        const id = e.target.dataset.id;
+        try {
+          await api(`/api/orders/${encodeURIComponent(id)}`, { method: 'DELETE' });
+          loadOrders();
+        } catch (err) { alert('删除订单失败：'+err.message); }
+      }
+    });
+
+    // COMMENTS
+    async function loadCommentsAdmin() {
+      try {
+        const list = await api('/api/comments');
+        const tbody = document.querySelector('#comments-table tbody');
+        tbody.innerHTML = '';
+        (list || []).slice().reverse().forEach(c => {
+          const tr = document.createElement('tr');
+          const approvedLabel = c.approved ? '已通过' : '未通过';
+          const approveBtn = c.approved ? `<button class="btn unapprove-comment" data-id="${c.id}">撤销通过</button>` : `<button class="btn approve-comment" data-id="${c.id}">通过</button>`;
+          tr.innerHTML = `<td>${c.id}</td><td>${c.name||'匿名'}</td><td style="max-width:420px;overflow:hidden;text-overflow:ellipsis">${(c.text||c.comment||'')}</td><td>${c.createdAt||''}</td>
+            <td>${approvedLabel}</td>
+            <td>${approveBtn} <button class="btn del-comment" data-id="${c.id}">删除</button></td>`;
+          tbody.appendChild(tr);
+        });
+      } catch (err) { alert('加载评论失败：'+err.message); }
+    }
+    document.getElementById('refresh-comments').addEventListener('click', ()=>loadCommentsAdmin());
+    document.querySelector('#comments-table tbody').addEventListener('click', async (e)=>{
+      if (e.target.classList.contains('del-comment')) {
+        if (!confirm('确认删除该评论？')) return;
+        const id = e.target.dataset.id;
+        try {
+          await api(`/api/comments/${encodeURIComponent(id)}`, { method: 'DELETE' });
+          loadCommentsAdmin();
+        } catch (err) { alert('删除评论失败：'+err.message); }
+      } else if (e.target.classList.contains('approve-comment')) {
+        const id = e.target.dataset.id;
+        try {
+          await api(`/api/comments/${encodeURIComponent(id)}`, { method: 'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ approved: true })});
+          loadCommentsAdmin();
+        } catch (err) { alert('审核失败：'+err.message); }
+      } else if (e.target.classList.contains('unapprove-comment')) {
+        const id = e.target.dataset.id;
+        try {
+          await api(`/api/comments/${encodeURIComponent(id)}`, { method: 'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ approved: false })});
+          loadCommentsAdmin();
+        } catch (err) { alert('撤销审核失败：'+err.message); }
+      }
+    });
+    // NEWS
+    async function loadNews() {
+      try {
+        const list = await api('/api/news');
+        const tbody = document.querySelector('#news-table tbody');
+        tbody.innerHTML = '';
+        (list || []).slice().reverse().forEach(n => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `<td>${n.id}</td><td>${n.title}</td><td>${n.createdAt||''}</td>
+            <td><button class="btn edit-news" data-id="${n.id}">编辑</button> <button class="btn warn del-news" data-id="${n.id}">删除</button></td>`;
+          tbody.appendChild(tr);
+        });
+      } catch (err) { alert('加载新闻失败：'+err.message); }
+    }
+    document.getElementById('refresh-news').addEventListener('click', ()=>loadNews());
+    document.getElementById('new-news-btn').addEventListener('click', ()=> {
+      document.getElementById('news-form').style.display = 'block';
+      document.getElementById('news-id').value = '';
+      document.getElementById('news-title').value = '';
+      document.getElementById('news-image').value = '';
+      document.getElementById('news-summary').value = '';
+      document.getElementById('news-date').value = '';
+    });
+    document.getElementById('cancel-news').addEventListener('click', ()=> {
+      document.getElementById('news-form').style.display = 'none';
+    });
+    document.getElementById('save-news').addEventListener('click', async ()=> {
+      const id = document.getElementById('news-id').value.trim();
+      const title = document.getElementById('news-title').value.trim();
+      const image = document.getElementById('news-image').value.trim();
+      const summary = document.getElementById('news-summary').value.trim();
+      const date = document.getElementById('news-date').value;
+      if (!title) { alert('请输入标题'); return; }
+      try {
+        if (id) {
+          await api(`/api/news/${encodeURIComponent(id)}`, { method: 'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ title, image, summary, createdAt: date || new Date().toISOString() })});
+        } else {
+          await api('/api/news', { method: 'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ title, image, summary, createdAt: date || new Date().toISOString() })});
+        }
+        document.getElementById('news-form').style.display = 'none';
+        loadNews();
+      } catch (err) { alert('保存新闻失败：'+err.message); }
+    });
+    document.querySelector('#news-table tbody').addEventListener('click', async (e)=> {
+      if (e.target.classList.contains('del-news')) {
+        if (!confirm('确认删除该新闻？')) return;
+        const id = e.target.dataset.id;
+        try {
+          await api(`/api/news/${encodeURIComponent(id)}`, { method: 'DELETE' });
+          loadNews();
+        } catch (err) { alert('删除新闻失败：'+err.message); }
+      } else if (e.target.classList.contains('edit-news')) {
+        const id = e.target.dataset.id;
+        try {
+          const list = await api('/api/news');
+          const n = list.find(x=>String(x.id)===String(id));
+          if (!n) throw new Error('未找到');
+          document.getElementById('news-form').style.display = 'block';
+          document.getElementById('news-id').value = n.id || '';
+          document.getElementById('news-title').value = n.title || '';
+          document.getElementById('news-image').value = n.image || '';
+          document.getElementById('news-summary').value = n.summary || '';
+          document.getElementById('news-date').value = n.createdAt ? new Date(n.createdAt).toISOString().split('T')[0] : '';
+        } catch (err) { alert('读取新闻失败：'+err.message); }
+      }
+    });
+    // SETTINGS
+    async function loadSettings() {
+      try {
+        const arr = await api('/api/settings');
+        if (Array.isArray(arr) && arr[0]) {
+          document.getElementById('homepage-limit').value = arr[0].homepage_featured_limit || 4;
+        }
+      } catch (err) { alert('加载设置失败：'+err.message); }
+    }
+    document.getElementById('refresh-settings').addEventListener('click', ()=> loadSettings());
+    document.getElementById('save-settings').addEventListener('click', async ()=> {
+      const val = parseInt(document.getElementById('homepage-limit').value, 10) || 4;
+      try {
+        // PUT /api/settings expects an array
+        await api('/api/settings', { method: 'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify([{ homepage_featured_limit: val }])});
+        alert('保存成功');
+      } catch (err) { alert('保存失败：'+err.message); }
+    });
+    // Visits panel
+    async function loadVisitsAdmin() {
+      try {
+        const arr = await api('/api/visits');
+        const count = (Array.isArray(arr) && arr[0] && typeof arr[0].count !== 'undefined') ? Number(arr[0].count) : 0;
+        document.getElementById('visits-count').innerText = count;
+      } catch (err) { alert('加载访问量失败：'+err.message); }
+    }
+    document.getElementById('refresh-visits').addEventListener('click', ()=> loadVisitsAdmin());
+    document.getElementById('reset-visits').addEventListener('click', async function(){
+      if (!confirm('重置访问量为0？')) return;
+      try {
+        await api('/api/visits', { method: 'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify([{ count: 0 }])});
+        loadVisitsAdmin();
+        alert('已重置访问量');
+      } catch (err) { alert('重置失败：'+err.message); }
+    });
+    // USERS
+    async function loadUsers() {
+      try {
+        const list = await api('/api/users');
+        const tbody = document.querySelector('#users-table tbody');
+        tbody.innerHTML = '';
+        (list || []).forEach(u => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `<td>${u.id}</td><td>${u.username}</td><td>${u.role||'user'}</td>
+            <td><button class="btn del-user" data-id="${u.id}">删除</button></td>`;
+          tbody.appendChild(tr);
+        });
+      } catch (err) { alert('加载用户失败：'+err.message); }
+    }
+    document.getElementById('refresh-users').addEventListener('click', ()=>loadUsers());
+    document.querySelector('#users-table tbody').addEventListener('click', async (e)=>{
+      if (e.target.classList.contains('del-user')) {
+        if (!confirm('确认删除该用户？')) return;
+        const id = e.target.dataset.id;
+        try {
+          await api(`/api/users/${encodeURIComponent(id)}`, { method: 'DELETE' });
+          loadUsers();
+        } catch (err) { alert('删除用户失败：'+err.message); }
+      }
+    });
+
+    // Init
+    loadProducts();
+    loadOrders();
+    loadUsers();
+    // Load comments for admin
+    loadCommentsAdmin();
+
+    // CSV export helpers
+    function exportToCSV(filename, rows) {
+      if (!rows || !rows.length) { alert('没有数据可导出'); return; }
+      const headers = Object.keys(rows[0]);
+      const csv = [
+        headers.join(','),
+        ...rows.map(r => headers.map(h => {
+          const v = r[h] === null || r[h] === undefined ? '' : String(r[h]).replace(/"/g, '""');
+          return `"${v}"`;
+        }).join(','))
+      ].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    document.getElementById('export-orders').addEventListener('click', async function(){
+      try {
+        const list = await api('/api/orders');
+        exportToCSV('orders.csv', (list||[]));
+      } catch (err) { alert('导出订单失败：'+err.message); }
+    });
+
+    document.getElementById('export-comments').addEventListener('click', async function(){
+      try {
+        const list = await api('/api/comments');
+        exportToCSV('comments.csv', (list||[]));
+      } catch (err) { alert('导出评论失败：'+err.message); }
+    });
+  </script>
+</body>
+</html>
+
